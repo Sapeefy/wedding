@@ -41,7 +41,6 @@ export const RomanticAudioPlayer = forwardRef<
   const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
   const audioBufferRef = useRef<AudioBuffer | null>(null);
   const isPlayingRef = useRef(false);
-  const userToggledRef = useRef(false);
   const [customTrackUrl, setCustomTrackUrl] = useState<string | null>(null);
 
   const stopSynth = useCallback(() => {
@@ -214,43 +213,6 @@ export const RomanticAudioPlayer = forwardRef<
     };
   }, [customTrackUrl, onPlayingChange, startSynth]);
 
-  // Automatically begin playback on first user interaction with the page
-  useEffect(() => {
-    let attempting = false;
-
-    const detach = () => {
-      window.removeEventListener('pointerdown', handleFirstInteraction, true);
-      window.removeEventListener('keydown', handleFirstInteraction, true);
-      window.removeEventListener('touchstart', handleFirstInteraction, true);
-    };
-
-    const handleFirstInteraction = (e: Event) => {
-      if (attempting || isPlayingRef.current || userToggledRef.current) {
-        if (isPlayingRef.current || userToggledRef.current) detach();
-        return;
-      }
-
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('[data-music-toggle="true"]')) {
-        return;
-      }
-
-      attempting = true;
-      void startPlayback().then((ok) => {
-        attempting = false;
-        if (ok) {
-          detach();
-        }
-      });
-    };
-
-    window.addEventListener('pointerdown', handleFirstInteraction, true);
-    window.addEventListener('keydown', handleFirstInteraction, true);
-    window.addEventListener('touchstart', handleFirstInteraction, true);
-
-    return detach;
-  }, [startPlayback]);
-
   // Cleanup Web Audio context on unmount
   useEffect(() => {
     return () => {
@@ -265,7 +227,6 @@ export const RomanticAudioPlayer = forwardRef<
     ref,
     () => ({
       toggle: () => {
-        userToggledRef.current = true;
         if (isPlayingRef.current) {
           pauseAll();
         } else {
@@ -282,7 +243,6 @@ export const RomanticAudioPlayer = forwardRef<
           return saved.url;
         });
         onTrackLabelChange?.(saved.name);
-        userToggledRef.current = true;
         window.setTimeout(() => {
           const audio = audioRef.current;
           if (!audio) return;

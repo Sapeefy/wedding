@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Flower2,
   Gem,
   Heart,
   RotateCcw,
@@ -21,6 +22,12 @@ import {
 } from '../data/storyContent';
 import {FloatingHeartContainer} from './FloatingHeartContainer';
 import {ScrollReveal} from './ScrollReveal';
+
+interface ProposalSectionProps {
+  flowersActive: boolean;
+  onCelebrateBurst: () => void;
+  onToggleFlowers: () => void;
+}
 
 const STORAGE_ACCEPTED_KEY = 'safiyanu_salima_accepted_v1';
 const STORAGE_NOTE_KEY = 'safiyanu_salima_reply_note_v1';
@@ -85,7 +92,11 @@ function playRomanticChime() {
   }
 }
 
-export function ProposalSection() {
+export function ProposalSection({
+  flowersActive,
+  onCelebrateBurst,
+  onToggleFlowers,
+}: ProposalSectionProps) {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [buttonPhotoIndex, setButtonPhotoIndex] = useState(0);
   const [accepted, setAccepted] = useState<boolean>(() => {
@@ -122,6 +133,7 @@ export function ProposalSection() {
 
   const handleAcceptClick = () => {
     setAccepted(true);
+    onCelebrateBurst();
     playRomanticChime();
   };
 
@@ -129,6 +141,7 @@ export function ProposalSection() {
     try {
       localStorage.setItem(STORAGE_NOTE_KEY, replyNote);
       setSavedNotice(true);
+      onCelebrateBurst();
       window.setTimeout(() => setSavedNotice(false), 2600);
     } catch {
       // Ignore storage errors
@@ -366,6 +379,28 @@ export function ProposalSection() {
                       <Check className="w-3.5 h-3.5" />
                       <span>
                         {savedNotice ? 'Note Saved' : 'Save My Note'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onCelebrateBurst();
+                        playRomanticChime();
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#B81D3A] rounded-lg hover:bg-[#96142D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Flower2 className="w-3.5 h-3.5" />
+                      <span>Shower Love Petals</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onToggleFlowers}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#F7DDA0] border border-[#6B2B49] rounded-lg hover:bg-[#461A2F] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>
+                        {flowersActive ? 'Pause Petals' : 'Resume Petals'}
                       </span>
                     </button>
 
