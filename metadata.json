@@ -1,0 +1,8 @@
+{
+  "name": "Safiyanu & Salima — Forever Begins",
+  "description": "A heartfelt love letter, interactive six-chapter love story, portrait gallery, and marriage proposal from Safiyanu Abubakar to Salima Saleh Arin — journeying toward January 2nd, 2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
