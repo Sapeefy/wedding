@@ -65,3 +65,18 @@ export async function loadCustomAudioFile(): Promise<{
     return null;
   }
 }
+
+export async function clearCustomAudioFile(): Promise<void> {
+  try {
+    const db = await openAudioDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(TRACK_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Ignore storage cleanup errors
+  }
+}

@@ -1,13 +1,14 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
 } from 'react';
-import {getRomanticTrackUrl} from '../utils/romanticTrack';
+import {getRomanticTrackAudioData} from '../utils/romanticTrack';
 import {
+  clearCustomAudioFile,
   loadCustomAudioFile,
   saveCustomAudioFile,
 } from '../utils/customAudioStore';
@@ -22,68 +23,200 @@ interface RomanticAudioPlayerProps {
   onTrackLabelChange?: (label: string) => void;
 }
 
+type AudioContextCtor = typeof AudioContext;
+
+function getAudioContextConstructor(): AudioContextCtor | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as Window & {webkitAudioContext?: AudioContextCtor};
+  return window.AudioContext ?? win.webkitAudioContext ?? null;
+}
+
 export const RomanticAudioPlayer = forwardRef<
   RomanticAudioHandle,
   RomanticAudioPlayerProps
 >(function RomanticAudioPlayer({onPlayingChange, onTrackLabelChange}, ref) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const gainNodeRef = useRef<GainNode | null>(null);
+  const sourceNodeRef = useRef<AudioBufferSourceNode | null>(null);
+  const audioBufferRef = useRef<AudioBuffer | null>(null);
+  const isPlayingRef = useRef(false);
   const userToggledRef = useRef(false);
-  const defaultTrackUrl = useMemo(() => {
-    try {
-      return getRomanticTrackUrl();
-    } catch {
-      return '';
-    }
-  }, []);
   const [customTrackUrl, setCustomTrackUrl] = useState<string | null>(null);
 
-  const activeSrc = customTrackUrl ?? defaultTrackUrl;
+  const stopSynth = useCallback(() => {
+    const source = sourceNodeRef.current;
+    sourceNodeRef.current = null;
+    if (source) {
+      try {
+        source.stop();
+        source.disconnect();
+      } catch {
+        // Ignore already-stopped source errors
+      }
+    }
+  }, []);
 
-  // Load any previously saved custom song file (e.g., user's own "Perfect" MP3) from IndexedDB
+  const ensureAudioContext = useCallback(() => {
+    const Ctor = getAudioContextConstructor();
+    if (!Ctor) return null;
+    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+      const ctx = new Ctor();
+      const gain = ctx.createGain();
+      gain.gain.value = 0.85;
+      gain.connect(ctx.destination);
+      audioCtxRef.current = ctx;
+      gainNodeRef.current = gain;
+      audioBufferRef.current = null;
+    }
+    return audioCtxRef.current;
+  }, []);
+
+  const startSynth = useCallback(async (): Promise<boolean> => {
+    const ctx = ensureAudioContext();
+    const gain = gainNodeRef.current;
+    if (!ctx || !gain) return false;
+
+    try {
+      // Resume synchronously inside gesture stack so iOS/Safari unlocks immediately
+      const resumePromise =
+        ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
+
+      if (!audioBufferRef.current) {
+        const track = getRomanticTrackAudioData();
+        const buffer = ctx.createBuffer(2, track.left.length, track.sampleRate);
+        buffer.copyToChannel(new Float32Array(track.left), 0);
+        buffer.copyToChannel(new Float32Array(track.right), 1);
+        audioBufferRef.current = buffer;
+      }
+
+      stopSynth();
+      const source = ctx.createBufferSource();
+      source.buffer = audioBufferRef.current;
+      source.loop = true;
+      source.connect(gain);
+
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.85, now + 0.25);
+
+      source.start(0);
+      sourceNodeRef.current = source;
+
+      await resumePromise;
+      if (ctx.state === 'running') {
+        isPlayingRef.current = true;
+        onPlayingChange(true);
+        return true;
+      }
+      stopSynth();
+      return false;
+    } catch {
+      stopSynth();
+      return false;
+    }
+  }, [ensureAudioContext, onPlayingChange, stopSynth]);
+
+  const pauseAll = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) {
+      audio.pause();
+    }
+    stopSynth();
+    isPlayingRef.current = false;
+    onPlayingChange(false);
+  }, [onPlayingChange, stopSynth]);
+
+  const startPlayback = useCallback(async (): Promise<boolean> => {
+    const audio = audioRef.current;
+    if (customTrackUrl && audio) {
+      stopSynth();
+      try {
+        audio.volume = 0.85;
+        await audio.play();
+        isPlayingRef.current = true;
+        onPlayingChange(true);
+        return true;
+      } catch {
+        // Custom saved file could not play — clear it and fall back cleanly
+        void clearCustomAudioFile();
+        setCustomTrackUrl((prev) => {
+          if (prev && prev.startsWith('blob:')) {
+            URL.revokeObjectURL(prev);
+          }
+          return null;
+        });
+      }
+    }
+    return startSynth();
+  }, [customTrackUrl, onPlayingChange, startSynth, stopSynth]);
+
+  // Load any previously saved custom song file from IndexedDB
   useEffect(() => {
     let cancelled = false;
     loadCustomAudioFile().then((saved) => {
       if (cancelled || !saved) return;
-      const wasPlaying = Boolean(audioRef.current && !audioRef.current.paused);
       setCustomTrackUrl(saved.url);
       onTrackLabelChange?.(saved.name);
-      if (wasPlaying) {
-        window.setTimeout(() => {
-          audioRef.current?.play().catch(() => {});
-        }, 50);
-      }
     });
     return () => {
       cancelled = true;
     };
   }, [onTrackLabelChange]);
 
+  // Keep <audio> element state synchronized for custom tracks
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    audio.volume = 0.45;
+    audio.volume = 0.85;
 
-    const handlePlay = () => onPlayingChange(true);
-    const handlePause = () => onPlayingChange(false);
-    // Guarantee continuous playback across all browsers even if loop attribute stalls
+    const handlePlay = () => {
+      isPlayingRef.current = true;
+      onPlayingChange(true);
+    };
+    const handlePause = () => {
+      if (!sourceNodeRef.current) {
+        isPlayingRef.current = false;
+        onPlayingChange(false);
+      }
+    };
     const handleEnded = () => {
       audio.currentTime = 0;
-      audio.play().catch(() => {});
+      audio.play().catch(() => {
+        void startSynth();
+      });
+    };
+    const handleError = () => {
+      if (customTrackUrl) {
+        void clearCustomAudioFile();
+        setCustomTrackUrl((prev) => {
+          if (prev && prev.startsWith('blob:')) {
+            URL.revokeObjectURL(prev);
+          }
+          return null;
+        });
+        if (isPlayingRef.current) {
+          void startSynth();
+        }
+      }
     };
 
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('error', handleError);
     return () => {
       audio.removeEventListener('play', handlePlay);
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('error', handleError);
     };
-  }, [onPlayingChange]);
+  }, [customTrackUrl, onPlayingChange, startSynth]);
 
-  // Automatically begin continuous playback on first page interaction
+  // Automatically begin playback on first user interaction with the page
   useEffect(() => {
-    let started = false;
+    let attempting = false;
 
     const detach = () => {
       window.removeEventListener('pointerdown', handleFirstInteraction, true);
@@ -92,8 +225,8 @@ export const RomanticAudioPlayer = forwardRef<
     };
 
     const handleFirstInteraction = (e: Event) => {
-      if (started || userToggledRef.current) {
-        detach();
+      if (attempting || isPlayingRef.current || userToggledRef.current) {
+        if (isPlayingRef.current || userToggledRef.current) detach();
         return;
       }
 
@@ -102,13 +235,12 @@ export const RomanticAudioPlayer = forwardRef<
         return;
       }
 
-      const audio = audioRef.current;
-      if (!audio) return;
-
-      started = true;
-      detach();
-      audio.play().catch(() => {
-        started = false;
+      attempting = true;
+      void startPlayback().then((ok) => {
+        attempting = false;
+        if (ok) {
+          detach();
+        }
       });
     };
 
@@ -117,39 +249,57 @@ export const RomanticAudioPlayer = forwardRef<
     window.addEventListener('touchstart', handleFirstInteraction, true);
 
     return detach;
-  }, []);
+  }, [startPlayback]);
 
-  useImperativeHandle(ref, () => ({
-    toggle: () => {
-      userToggledRef.current = true;
-      const audio = audioRef.current;
-      if (!audio) return;
-      if (audio.paused) {
-        audio.play().catch(() => {});
-      } else {
-        audio.pause();
+  // Cleanup Web Audio context on unmount
+  useEffect(() => {
+    return () => {
+      stopSynth();
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {});
       }
-    },
-    setCustomFile: async (file: File) => {
-      const saved = await saveCustomAudioFile(file);
-      setCustomTrackUrl((prev) => {
-        if (prev && prev.startsWith('blob:')) {
-          URL.revokeObjectURL(prev);
+    };
+  }, [stopSynth]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      toggle: () => {
+        userToggledRef.current = true;
+        if (isPlayingRef.current) {
+          pauseAll();
+        } else {
+          void startPlayback();
         }
-        return saved.url;
-      });
-      onTrackLabelChange?.(saved.name);
-      userToggledRef.current = true;
-      window.setTimeout(() => {
-        audioRef.current?.play().catch(() => {});
-      }, 60);
-    },
-  }));
+      },
+      setCustomFile: async (file: File) => {
+        const saved = await saveCustomAudioFile(file);
+        stopSynth();
+        setCustomTrackUrl((prev) => {
+          if (prev && prev.startsWith('blob:')) {
+            URL.revokeObjectURL(prev);
+          }
+          return saved.url;
+        });
+        onTrackLabelChange?.(saved.name);
+        userToggledRef.current = true;
+        window.setTimeout(() => {
+          const audio = audioRef.current;
+          if (!audio) return;
+          audio.volume = 0.85;
+          audio.play().catch(() => {
+            void startSynth();
+          });
+        }, 60);
+      },
+    }),
+    [onTrackLabelChange, pauseAll, startPlayback, startSynth, stopSynth],
+  );
 
   return (
     <audio
       ref={audioRef}
-      src={activeSrc}
+      src={customTrackUrl ?? undefined}
       loop
       preload="auto"
       className="hidden"

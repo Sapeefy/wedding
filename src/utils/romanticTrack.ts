@@ -4,8 +4,6 @@
  * and returns an Object URL suitable for a standard <audio> element.
  */
 
-let cachedTrackUrl: string | null = null;
-
 interface NoteEvent {
   startSec: number;
   freq: number;
@@ -102,15 +100,24 @@ const MELODY_NOTES: NoteEvent[] = [
   {startSec: 23.5, freq: 246.94, durationSec: 1.8, amp: 0.14, pan: 0.12},
 ];
 
+export interface RomanticTrackAudioData {
+  left: Float32Array;
+  right: Float32Array;
+  sampleRate: number;
+}
+
+let cachedTrackData: RomanticTrackAudioData | null = null;
+let cachedTrackUrl: string | null = null;
+
 function writeAscii(view: DataView, offset: number, text: string) {
   for (let i = 0; i < text.length; i++) {
     view.setUint8(offset + i, text.charCodeAt(i));
   }
 }
 
-export function getRomanticTrackUrl(): string {
-  if (cachedTrackUrl) {
-    return cachedTrackUrl;
+export function getRomanticTrackAudioData(): RomanticTrackAudioData {
+  if (cachedTrackData) {
+    return cachedTrackData;
   }
 
   const totalSamples = LOOP_DURATION_SEC * SAMPLE_RATE;
@@ -145,16 +152,16 @@ export function getRomanticTrackUrl(): string {
         const detuneR = 2 * Math.PI * (f - 0.35) * t;
         sampleL +=
           Math.sin(detuneL) +
-          0.16 * Math.sin(2 * phase) +
-          0.04 * Math.sin(3 * phase);
+          0.18 * Math.sin(2 * phase) +
+          0.05 * Math.sin(3 * phase);
         sampleR +=
           Math.sin(detuneR) +
-          0.16 * Math.sin(2 * phase) +
-          0.04 * Math.sin(3 * phase);
+          0.18 * Math.sin(2 * phase) +
+          0.05 * Math.sin(3 * phase);
       }
 
       const idx = (startSample + i) % totalSamples;
-      const gain = 0.042 * env;
+      const gain = 0.055 * env;
       left[idx] += sampleL * gain;
       right[idx] += sampleR * gain;
     }
@@ -163,14 +170,14 @@ export function getRomanticTrackUrl(): string {
   for (const note of MELODY_NOTES) {
     const startSample = Math.floor(note.startSec * SAMPLE_RATE);
     const noteSamples = Math.floor(note.durationSec * SAMPLE_RATE);
-    const attackSec = 0.03;
-    const gainL = note.amp * Math.cos(((note.pan + 1) * Math.PI) / 4);
-    const gainR = note.amp * Math.sin(((note.pan + 1) * Math.PI) / 4);
+    const attackSec = 0.025;
+    const gainL = note.amp * 1.35 * Math.cos(((note.pan + 1) * Math.PI) / 4);
+    const gainR = note.amp * 1.35 * Math.sin(((note.pan + 1) * Math.PI) / 4);
 
     for (let i = 0; i < noteSamples; i++) {
       const t = i / SAMPLE_RATE;
       const attack = t < attackSec ? t / attackSec : 1;
-      const decay = Math.exp(-t * 1.45);
+      const decay = Math.exp(-t * 1.35);
       const endFade =
         t > note.durationSec - 0.15
           ? Math.max(0, (note.durationSec - t) / 0.15)
@@ -180,8 +187,8 @@ export function getRomanticTrackUrl(): string {
       const w = 2 * Math.PI * note.freq * t;
       const tone =
         Math.sin(w) +
-        0.24 * Math.exp(-t * 2.5) * Math.sin(2 * w) +
-        0.07 * Math.exp(-t * 4.0) * Math.sin(3 * w);
+        0.28 * Math.exp(-t * 2.4) * Math.sin(2 * w) +
+        0.08 * Math.exp(-t * 3.8) * Math.sin(3 * w);
 
       const idx = (startSample + i) % totalSamples;
       left[idx] += tone * env * gainL;
@@ -206,10 +213,25 @@ export function getRomanticTrackUrl(): string {
       l += (tap.cross ? right[srcIdx] : left[srcIdx]) * tap.gain;
       r += (tap.cross ? left[srcIdx] : right[srcIdx]) * tap.gain;
     }
-    wetL[i] = Math.tanh(l * 0.78) * 0.72;
-    wetR[i] = Math.tanh(r * 0.78) * 0.72;
+    wetL[i] = Math.tanh(l * 0.92) * 0.88;
+    wetR[i] = Math.tanh(r * 0.92) * 0.88;
   }
 
+  cachedTrackData = {
+    left: wetL,
+    right: wetR,
+    sampleRate: SAMPLE_RATE,
+  };
+  return cachedTrackData;
+}
+
+export function getRomanticTrackUrl(): string {
+  if (cachedTrackUrl) {
+    return cachedTrackUrl;
+  }
+
+  const {left, right, sampleRate} = getRomanticTrackAudioData();
+  const totalSamples = left.length;
   const numChannels = 2;
   const bytesPerSample = 2;
   const dataSize = totalSamples * numChannels * bytesPerSample;
@@ -223,8 +245,8 @@ export function getRomanticTrackUrl(): string {
   view.setUint32(16, 16, true);
   view.setUint16(20, 1, true);
   view.setUint16(22, numChannels, true);
-  view.setUint32(24, SAMPLE_RATE, true);
-  view.setUint32(28, SAMPLE_RATE * numChannels * bytesPerSample, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
   view.setUint16(32, numChannels * bytesPerSample, true);
   view.setUint16(34, 16, true);
   writeAscii(view, 36, 'data');
@@ -232,8 +254,8 @@ export function getRomanticTrackUrl(): string {
 
   let offset = 44;
   for (let i = 0; i < totalSamples; i++) {
-    const cl = Math.max(-1, Math.min(1, wetL[i]));
-    const cr = Math.max(-1, Math.min(1, wetR[i]));
+    const cl = Math.max(-1, Math.min(1, left[i]));
+    const cr = Math.max(-1, Math.min(1, right[i]));
     view.setInt16(offset, cl < 0 ? cl * 0x8000 : cl * 0x7fff, true);
     view.setInt16(offset + 2, cr < 0 ? cr * 0x8000 : cr * 0x7fff, true);
     offset += 4;
