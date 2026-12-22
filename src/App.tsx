@@ -24,7 +24,6 @@ export default function App() {
   const [flowersEnabled, setFlowersEnabled] = useState(true);
   const [burstKey, setBurstKey] = useState(0);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [customTrackName, setCustomTrackName] = useState<string | null>(null);
   const [isDonationOpen, setIsDonationOpen] = useState(false);
   const audioPlayerRef = useRef<RomanticAudioHandle | null>(null);
 
@@ -40,7 +39,6 @@ export default function App() {
       <RomanticAudioPlayer
         ref={audioPlayerRef}
         onPlayingChange={setIsMusicPlaying}
-        onTrackLabelChange={setCustomTrackName}
       />
 
       {/* Continuously dropping Red, Black, White & Gold love flowers on visit */}
@@ -48,11 +46,7 @@ export default function App() {
 
       <Navbar
         isMusicPlaying={isMusicPlaying}
-        customTrackName={customTrackName}
         onToggleMusic={() => audioPlayerRef.current?.toggle()}
-        onSelectMusicFile={(file) => {
-          void audioPlayerRef.current?.setCustomFile(file);
-        }}
         onOpenDonation={() => setIsDonationOpen(true)}
       />
 

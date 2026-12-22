@@ -1,12 +1,9 @@
-import {useRef} from 'react';
-import {Gift, Music, Pause, Play} from 'lucide-react';
+import {Gift, Pause, Play} from 'lucide-react';
 import heartFlowersCrest from '../assets/images/heart_flowers_crest_1797636120984.jpg';
 
 interface NavbarProps {
   isMusicPlaying: boolean;
-  customTrackName: string | null;
   onToggleMusic: () => void;
-  onSelectMusicFile: (file: File) => void;
   onOpenDonation: () => void;
 }
 
@@ -24,12 +21,9 @@ const NAV_LINKS = [
 
 export function Navbar({
   isMusicPlaying,
-  customTrackName,
   onToggleMusic,
-  onSelectMusicFile,
   onOpenDonation,
 }: NavbarProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <header className="sticky top-0 z-30 bg-[#FFF3E8]/92 backdrop-blur-md text-[#241118] border-b border-[#DFB899] shadow-[0_8px_28px_-14px_rgba(46,16,30,0.22)]">
@@ -75,19 +69,6 @@ export function Navbar({
 
         {/* Right Controls with Floral Kitten Medallion */}
         <div className="flex items-center gap-2 shrink-0">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                onSelectMusicFile(file);
-              }
-              e.target.value = '';
-            }}
-          />
 
           <button
             type="button"
@@ -106,24 +87,6 @@ export function Navbar({
             )}
             <span className="hidden sm:inline">
               {isMusicPlaying ? 'Pause' : 'Music'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-music-toggle="true"
-            title={
-              customTrackName
-                ? `Playing: ${customTrackName} (click to change song)`
-                : 'Load your own song file (e.g. Perfect by Ed Sheeran MP3)'
-            }
-            aria-label="Choose custom background song file"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#5D3642] bg-[#FBE6D4] border border-[#DFB899] rounded-xl hover:bg-[#F5D7BE] hover:text-[#241118] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Music className="w-3.5 h-3.5 text-[#8A5A06]" />
-            <span className="hidden xl:inline">
-              {customTrackName ? 'Change Song' : 'Add Song MP3'}
             </span>
           </button>
 
