@@ -1,7 +1,6 @@
 import {useRef, useState} from 'react';
 import {MotionConfig} from 'framer-motion';
 import {Gift, MessageCircle} from 'lucide-react';
-import {FallingFlowers} from './components/FallingFlowers';
 import {Navbar} from './components/Navbar';
 import {
   RomanticAudioHandle,
@@ -21,16 +20,9 @@ import {MorningMessagesSection} from './components/MorningMessagesSection';
 import {GuestbookSection} from './components/GuestbookSection';
 
 export default function App() {
-  const [flowersEnabled, setFlowersEnabled] = useState(true);
-  const [burstKey, setBurstKey] = useState(0);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [isDonationOpen, setIsDonationOpen] = useState(false);
   const audioPlayerRef = useRef<RomanticAudioHandle | null>(null);
-
-  const handleCelebrateBurst = () => {
-    setFlowersEnabled(true);
-    setBurstKey((prev) => prev + 1);
-  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -41,9 +33,6 @@ export default function App() {
         onPlayingChange={setIsMusicPlaying}
       />
 
-      {/* Continuously dropping Red, Black, White & Gold love flowers on visit */}
-      <FallingFlowers enabled={flowersEnabled} burstKey={burstKey} />
-
       <Navbar
         isMusicPlaying={isMusicPlaying}
         onToggleMusic={() => audioPlayerRef.current?.toggle()}
@@ -51,11 +40,8 @@ export default function App() {
       />
 
       <main>
-        <CountdownTimer
-          flowersEnabled={flowersEnabled}
-          onToggleFlowers={() => setFlowersEnabled((prev) => !prev)}
-        />
-        <ProposalSection onCelebrateBurst={handleCelebrateBurst} />
+        <CountdownTimer />
+        <ProposalSection />
         <HeroSection />
         <MarriageMeaningSection />
         <LoveLetterSection />

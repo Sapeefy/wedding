@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Flower2,
   Gem,
   Heart,
   RotateCcw,
@@ -22,10 +21,6 @@ import {
 } from '../data/storyContent';
 import {FloatingHeartContainer} from './FloatingHeartContainer';
 import {ScrollReveal} from './ScrollReveal';
-
-interface ProposalSectionProps {
-  onCelebrateBurst: () => void;
-}
 
 const STORAGE_ACCEPTED_KEY = 'safiyanu_salima_accepted_v1';
 const STORAGE_NOTE_KEY = 'safiyanu_salima_reply_note_v1';
@@ -90,7 +85,7 @@ function playRomanticChime() {
   }
 }
 
-export function ProposalSection({onCelebrateBurst}: ProposalSectionProps) {
+export function ProposalSection() {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [buttonPhotoIndex, setButtonPhotoIndex] = useState(0);
   const [accepted, setAccepted] = useState<boolean>(() => {
@@ -127,7 +122,6 @@ export function ProposalSection({onCelebrateBurst}: ProposalSectionProps) {
 
   const handleAcceptClick = () => {
     setAccepted(true);
-    onCelebrateBurst();
     playRomanticChime();
   };
 
@@ -135,7 +129,6 @@ export function ProposalSection({onCelebrateBurst}: ProposalSectionProps) {
     try {
       localStorage.setItem(STORAGE_NOTE_KEY, replyNote);
       setSavedNotice(true);
-      onCelebrateBurst();
       window.setTimeout(() => setSavedNotice(false), 2600);
     } catch {
       // Ignore storage errors
@@ -374,18 +367,6 @@ export function ProposalSection({onCelebrateBurst}: ProposalSectionProps) {
                       <span>
                         {savedNotice ? 'Note Saved' : 'Save My Note'}
                       </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onCelebrateBurst();
-                        playRomanticChime();
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#B81D3A] rounded-lg hover:bg-[#96142D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Flower2 className="w-3.5 h-3.5" />
-                      <span>Shower Love Flowers</span>
                     </button>
 
                     <button

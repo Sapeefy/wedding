@@ -1,10 +1,4 @@
 import {useEffect, useState} from 'react';
-import {Flower2} from 'lucide-react';
-
-interface CountdownTimerProps {
-  flowersEnabled: boolean;
-  onToggleFlowers: () => void;
-}
 
 interface TimeRemaining {
   days: number;
@@ -28,10 +22,7 @@ function computeTimeRemaining(): TimeRemaining {
   return {days, hours, minutes, seconds, reached: false};
 }
 
-export function CountdownTimer({
-  flowersEnabled,
-  onToggleFlowers,
-}: CountdownTimerProps) {
+export function CountdownTimer() {
   const [timeLeft, setTimeLeft] = useState<TimeRemaining>(computeTimeRemaining);
 
   useEffect(() => {
@@ -47,9 +38,9 @@ export function CountdownTimer({
       aria-label="Wedding countdown timer"
       className="bg-[#F5D7BE] border-b border-[#DFB899] text-[#241118]"
     >
-      <div className="max-w-[1260px] mx-auto px-6 py-4 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <div className="max-w-[1260px] mx-auto px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Left Event Meta */}
-        <div className="text-center lg:text-left">
+        <div className="text-center md:text-left">
           <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#96142D]">
             Countdown to Our Union
           </p>
@@ -105,18 +96,6 @@ export function CountdownTimer({
             </div>
           </div>
         )}
-
-        {/* Right Petals Action */}
-        <button
-          type="button"
-          onClick={onToggleFlowers}
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#241118] hover:text-[#B81D3A] px-4 py-2.5 rounded-xl border border-[#DFB899] bg-[#FFF3E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Flower2 className="w-3.5 h-3.5 text-[#B81D3A]" />
-          <span>
-            {flowersEnabled ? 'Pause Love Petals' : 'Resume Love Petals'}
-          </span>
-        </button>
       </div>
     </section>
   );
