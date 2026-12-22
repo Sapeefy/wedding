@@ -8,8 +8,8 @@ import regeneratedPoisedPortrait from '../assets/images/regenerated_image_179776
 import regeneratedHeroPortrait from '../assets/images/regenerated_image_1797768651180.jpg';
 import regeneratedJoyfulPortrait from '../assets/images/regenerated_image_1797768661863.png';
 import regeneratedGalleryP13 from '../assets/images/regenerated_image_1797780965966.jpg';
-import regeneratedGalleryP3 from '../assets/images/regenerated_image_1797780967786.jpg';
-import regeneratedGalleryP5 from '../assets/images/regenerated_image_1797780969254.jpg';
+import regeneratedGalleryP3 from '../assets/images/regenerated_image_1797907813879.png';
+import regeneratedGalleryP5 from '../assets/images/regenerated_image_1797907803499.png';
 import regeneratedChapterThreePhoto from '../assets/images/regenerated_image_1797784683284.jpg';
 import regeneratedChapterSixPhoto from '../assets/images/regenerated_image_1797784689739.jpg';
 import regeneratedChapterTwoPhoto from '../assets/images/regenerated_image_1797784692427.png';
