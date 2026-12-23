@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
 import {
   ChevronDown,
@@ -6,10 +6,7 @@ import {
   ChevronRight,
   ChevronUp,
   Heart,
-  Plus,
-  Send,
   Sun,
-  X,
 } from 'lucide-react';
 import {
   COUPLE_JOYFUL_PORTRAIT,
@@ -21,7 +18,7 @@ import {ScrollReveal} from './ScrollReveal';
 const STORAGE_MORNINGS_KEY = 'safiyanu_salima_morning_messages_v2';
 
 export function MorningMessagesSection() {
-  const [exchanges, setExchanges] = useState<MorningExchange[]>(() => {
+  const [exchanges] = useState<MorningExchange[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_MORNINGS_KEY);
       if (saved) {
@@ -40,20 +37,7 @@ export function MorningMessagesSection() {
     exchanges[0]?.id ?? 'm1',
   );
   const [showAll, setShowAll] = useState(false);
-  const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-
-  const [labelInput, setLabelInput] = useState('');
-  const [salimaInput, setSalimaInput] = useState('');
-  const [replyInput, setReplyInput] = useState('');
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_MORNINGS_KEY, JSON.stringify(exchanges));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [exchanges]);
 
   const activeIndex = Math.max(
     0,
@@ -71,33 +55,6 @@ export function MorningMessagesSection() {
     if (exchanges.length === 0) return;
     const nextIdx = (activeIndex + 1) % exchanges.length;
     setSelectedId(exchanges[nextIdx].id);
-  };
-
-  const handleAddExchange = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!salimaInput.trim() || !replyInput.trim()) return;
-
-    const now = new Date();
-    const formattedTime = now.toLocaleTimeString([], {
-      hour: 'numeric',
-      minute: '2-digit',
-    });
-
-    const newItem: MorningExchange = {
-      id: `custom-${Date.now()}`,
-      label: labelInput.trim() || 'Our Morning Note',
-      time: formattedTime,
-      salimaMessage: salimaInput.trim(),
-      safiyanuReply: replyInput.trim(),
-      replyTime: formattedTime,
-    };
-
-    setExchanges((prev) => [newItem, ...prev]);
-    setSelectedId(newItem.id);
-    setLabelInput('');
-    setSalimaInput('');
-    setReplyInput('');
-    setIsComposerOpen(false);
   };
 
   return (
@@ -217,121 +174,8 @@ export function MorningMessagesSection() {
                           ? 'Dual-Page Reader'
                           : `View All (${exchanges.length})`}
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsComposerOpen((prev) => !prev)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#B81D3A] rounded-xl hover:bg-[#96142D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        {isComposerOpen ? (
-                          <X className="w-3.5 h-3.5" />
-                        ) : (
-                          <Plus className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                          {isComposerOpen
-                            ? 'Close'
-                            : 'Add Morning Message & Reply'}
-                        </span>
-                      </button>
                     </div>
                   </div>
-
-                  {/* Inline Add Morning Message & Reply Composer */}
-                  <AnimatePresence initial={false}>
-                    {isComposerOpen && (
-                      <motion.form
-                        key="morning-composer"
-                        onSubmit={handleAddExchange}
-                        initial={{opacity: 0, y: -8}}
-                        animate={{opacity: 1, y: 0}}
-                        exit={{opacity: 0, y: -8}}
-                        transition={{duration: 0.2}}
-                        className="border-b border-[#E7C8AE] bg-[#FFF3E8]/75 p-6 sm:px-9 sm:py-7 space-y-5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7C8AE] pb-3">
-                          <h3 className="font-serif text-2xl font-bold text-[#241118]">
-                            Write a Morning Message &amp; Reply
-                          </h3>
-                          <span className="text-xs text-[#5D3642]">
-                            Saved automatically on this device
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="md:col-span-2 space-y-1.5">
-                            <label
-                              htmlFor="morning-label"
-                              className="block text-xs font-semibold text-[#43232D]"
-                            >
-                              Morning Moment Title
-                            </label>
-                            <input
-                              id="morning-label"
-                              type="text"
-                              placeholder="e.g. Friday Morning Dua"
-                              value={labelInput}
-                              onChange={(e) => setLabelInput(e.target.value)}
-                              className="w-full rounded-xl border border-[#DFB899] bg-white px-4 py-2.5 text-sm text-[#241118] placeholder-[#8C6470] focus:border-[#B81D3A] focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="salima-morning-msg"
-                              className="block text-xs font-semibold text-[#43232D]"
-                            >
-                              Habibty’s Morning Message
-                            </label>
-                            <textarea
-                              id="salima-morning-msg"
-                              rows={3}
-                              required
-                              placeholder="Good morning, Habibi..."
-                              value={salimaInput}
-                              onChange={(e) => setSalimaInput(e.target.value)}
-                              className="w-full rounded-xl border border-[#DFB899] bg-white px-4 py-2.5 text-sm text-[#241118] placeholder-[#8C6470] focus:border-[#B81D3A] focus:outline-none"
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label
-                              htmlFor="safiyanu-reply-msg"
-                              className="block text-xs font-semibold text-[#43232D]"
-                            >
-                              My Reply (Habibi)
-                            </label>
-                            <textarea
-                              id="safiyanu-reply-msg"
-                              rows={3}
-                              required
-                              placeholder="Sabah al-khayr, my Habibty..."
-                              value={replyInput}
-                              onChange={(e) => setReplyInput(e.target.value)}
-                              className="w-full rounded-xl border border-[#DFB899] bg-white px-4 py-2.5 text-sm text-[#241118] placeholder-[#8C6470] focus:border-[#B81D3A] focus:outline-none"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="flex justify-end gap-3 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setIsComposerOpen(false)}
-                            className="px-4 py-2 text-xs font-medium text-[#5D3642] hover:text-[#241118] cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="submit"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#2E101E] rounded-xl hover:bg-[#461A2F] border border-[#8A5A06]/50 transition-colors cursor-pointer"
-                          >
-                            <Send className="w-3.5 h-3.5 text-[#F3C86A]" />
-                            <span>Save Morning Exchange</span>
-                          </button>
-                        </div>
-                      </motion.form>
-                    )}
-                  </AnimatePresence>
 
                   {/* Horizontal Numbered Timeline Strip (Focused Mode) */}
                   {!showAll && (

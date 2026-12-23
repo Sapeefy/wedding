@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {
   Calendar,
   Check,
@@ -6,7 +6,6 @@ import {
   Copy,
   Gift,
   MapPin,
-  Pencil,
   Sparkles,
   Trophy,
 } from 'lucide-react';
@@ -33,13 +32,10 @@ interface WeddingDetailsData {
   arenaEvent: WeddingEventItem;
 }
 
-const STORAGE_VENUE_KEY = 'safiyanu_salima_wedding_venue_v3';
-const LEGACY_STORAGE_VENUE_KEY = 'safiyanu_salima_wedding_venue_v2';
-
 const DEFAULT_WEDDING_DETAILS: WeddingDetailsData = {
   dateLabel: 'Saturday, 2nd January, 2027',
   timeLabel: '2:00 PM',
-  venueName: 'Fadan Fobur, Jan Kasa',
+  venueName: 'Fadan Fobur, Jan Kasa, Fobur, Jos East, Plateau State.',
   invitationLine:
     'You are cordially invited to witness our union as we celebrate together.',
   dressCode: 'Pure White',
@@ -51,71 +47,15 @@ const DEFAULT_WEDDING_DETAILS: WeddingDetailsData = {
     venue: 'E3, Bauchi Road, Jos',
   },
   arenaEvent: {
-    title: 'Wedding Celebration',
-    dateLabel: 'January 2027',
+    title: 'Snooker',
+    dateLabel: 'Monday, 4th January, 2027',
     venue: 'iExplore Arena',
   },
 };
 
 export function WeddingVenueSection({onOpenDonation}: WeddingVenueSectionProps) {
-  const [details, setDetails] = useState<WeddingDetailsData>(() => {
-    try {
-      const savedV3 = localStorage.getItem(STORAGE_VENUE_KEY);
-      if (savedV3) {
-        const parsed = JSON.parse(savedV3) as Partial<WeddingDetailsData>;
-        return {
-          ...DEFAULT_WEDDING_DETAILS,
-          ...parsed,
-          dressCode: parsed.dressCode || DEFAULT_WEDDING_DETAILS.dressCode,
-          dressCodeNote:
-            parsed.dressCodeNote || DEFAULT_WEDDING_DETAILS.dressCodeNote,
-          snookerEvent: {
-            ...DEFAULT_WEDDING_DETAILS.snookerEvent,
-            ...(parsed.snookerEvent ?? {}),
-          },
-          arenaEvent: {
-            ...DEFAULT_WEDDING_DETAILS.arenaEvent,
-            ...(parsed.arenaEvent ?? {}),
-          },
-        };
-      }
-
-      const savedV2 = localStorage.getItem(LEGACY_STORAGE_VENUE_KEY);
-      if (savedV2) {
-        const parsedV2 = JSON.parse(savedV2) as Partial<WeddingDetailsData>;
-        return {
-          ...DEFAULT_WEDDING_DETAILS,
-          ...parsedV2,
-          dressCode: parsedV2.dressCode || DEFAULT_WEDDING_DETAILS.dressCode,
-          dressCodeNote:
-            parsedV2.dressCodeNote || DEFAULT_WEDDING_DETAILS.dressCodeNote,
-          snookerEvent: DEFAULT_WEDDING_DETAILS.snookerEvent,
-          arenaEvent: DEFAULT_WEDDING_DETAILS.arenaEvent,
-        };
-      }
-      return DEFAULT_WEDDING_DETAILS;
-    } catch {
-      return DEFAULT_WEDDING_DETAILS;
-    }
-  });
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [draft, setDraft] = useState<WeddingDetailsData>(details);
+  const details = DEFAULT_WEDDING_DETAILS;
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_VENUE_KEY, JSON.stringify(details));
-    } catch {
-      // Ignore storage errors
-    }
-  }, [details]);
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    setDetails(draft);
-    setIsEditing(false);
-  };
 
   const fullInviteSummary = `Safiyanu & Salima — Wedding Invitation\nNikkah Date: ${details.dateLabel}\nTime: ${details.timeLabel}\nMain Venue: ${details.venueName}\nWedding Outfit Color: ${details.dressCode}\n${details.dressCodeNote}\n\nWedding Events:\n- ${details.snookerEvent.title}: ${details.snookerEvent.dateLabel} · Venue: ${details.snookerEvent.venue}\n- ${details.arenaEvent.title}: ${details.arenaEvent.dateLabel} · Venue: ${details.arenaEvent.venue}\n\n${details.invitationLine}`;
 
@@ -136,310 +76,14 @@ export function WeddingVenueSection({onOpenDonation}: WeddingVenueSectionProps) 
     >
       <div className="max-w-[1040px] mx-auto">
         <ScrollReveal>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div className="mb-8 text-center sm:text-left">
             <p className="text-xs font-semibold tracking-[0.2em] uppercase text-[#8A5A06]">
               Wedding Invitation · Official Date, Venues &amp; Events
             </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(details);
-                setIsEditing((prev) => !prev);
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#241118] bg-[#FFF3E8] border border-[#DFB899] rounded-xl hover:bg-[#F5D7BE] transition-colors self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Pencil className="w-3.5 h-3.5 text-[#B81D3A]" />
-              <span>
-                {isEditing ? 'Close Editor' : 'Edit Invitation Details'}
-              </span>
-            </button>
           </div>
 
-          {isEditing ? (
-            <form
-              onSubmit={handleSave}
-              className="bg-[#FFF3E8] border border-[#DFB899] rounded-2xl p-7 sm:p-10 space-y-6"
-            >
-              <div className="flex items-center justify-between gap-4 border-b border-[#E7C8AE] pb-4">
-                <h3 className="font-serif text-2xl font-bold text-[#241118]">
-                  Update Wedding Date, Venues &amp; Events
-                </h3>
-                <span className="text-xs text-[#5D3642]">
-                  Saved automatically on this device
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <label
-                    htmlFor="wedding-date"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Wedding Date
-                  </label>
-                  <input
-                    id="wedding-date"
-                    type="text"
-                    required
-                    value={draft.dateLabel}
-                    onChange={(e) =>
-                      setDraft({...draft, dateLabel: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="wedding-time"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Time
-                  </label>
-                  <input
-                    id="wedding-time"
-                    type="text"
-                    required
-                    value={draft.timeLabel}
-                    onChange={(e) =>
-                      setDraft({...draft, timeLabel: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                <div className="md:col-span-2 space-y-2">
-                  <label
-                    htmlFor="wedding-venue"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Main Nikkah Venue Address
-                  </label>
-                  <input
-                    id="wedding-venue"
-                    type="text"
-                    required
-                    value={draft.venueName}
-                    onChange={(e) =>
-                      setDraft({...draft, venueName: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                <div className="md:col-span-2 space-y-2">
-                  <label
-                    htmlFor="wedding-invite-line"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Invitation Note
-                  </label>
-                  <textarea
-                    id="wedding-invite-line"
-                    rows={2}
-                    required
-                    value={draft.invitationLine}
-                    onChange={(e) =>
-                      setDraft({...draft, invitationLine: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="wedding-dress-code"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Wedding Outfit Color
-                  </label>
-                  <input
-                    id="wedding-dress-code"
-                    type="text"
-                    required
-                    value={draft.dressCode}
-                    onChange={(e) =>
-                      setDraft({...draft, dressCode: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label
-                    htmlFor="wedding-dress-note"
-                    className="block text-xs font-medium text-[#5D3642]"
-                  >
-                    Outfit &amp; Style Highlight
-                  </label>
-                  <input
-                    id="wedding-dress-note"
-                    type="text"
-                    required
-                    value={draft.dressCodeNote}
-                    onChange={(e) =>
-                      setDraft({...draft, dressCodeNote: e.target.value})
-                    }
-                    className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                  />
-                </div>
-
-                {/* Wedding Events Inputs */}
-                <div className="md:col-span-2 pt-4 border-t border-[#E7C8AE] grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#96142D]">
-                      Wedding Event 1 · Snooker
-                    </p>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="snooker-date"
-                        className="block text-xs font-medium text-[#5D3642]"
-                      >
-                        Date
-                      </label>
-                      <input
-                        id="snooker-date"
-                        type="text"
-                        required
-                        value={draft.snookerEvent.dateLabel}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            snookerEvent: {
-                              ...draft.snookerEvent,
-                              dateLabel: e.target.value,
-                            },
-                          })
-                        }
-                        className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="snooker-venue"
-                        className="block text-xs font-medium text-[#5D3642]"
-                      >
-                        Venue
-                      </label>
-                      <input
-                        id="snooker-venue"
-                        type="text"
-                        required
-                        value={draft.snookerEvent.venue}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            snookerEvent: {
-                              ...draft.snookerEvent,
-                              venue: e.target.value,
-                            },
-                          })
-                        }
-                        className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#8A5A06]">
-                      Wedding Event 2 · Arena Venue
-                    </p>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="arena-title"
-                        className="block text-xs font-medium text-[#5D3642]"
-                      >
-                        Event Title
-                      </label>
-                      <input
-                        id="arena-title"
-                        type="text"
-                        required
-                        value={draft.arenaEvent.title}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            arenaEvent: {
-                              ...draft.arenaEvent,
-                              title: e.target.value,
-                            },
-                          })
-                        }
-                        className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="arena-venue"
-                        className="block text-xs font-medium text-[#5D3642]"
-                      >
-                        Venue
-                      </label>
-                      <input
-                        id="arena-venue"
-                        type="text"
-                        required
-                        value={draft.arenaEvent.venue}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            arenaEvent: {
-                              ...draft.arenaEvent,
-                              venue: e.target.value,
-                            },
-                          })
-                        }
-                        className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="arena-date"
-                        className="block text-xs font-medium text-[#5D3642]"
-                      >
-                        Date / Timing
-                      </label>
-                      <input
-                        id="arena-date"
-                        type="text"
-                        required
-                        value={draft.arenaEvent.dateLabel}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            arenaEvent: {
-                              ...draft.arenaEvent,
-                              dateLabel: e.target.value,
-                            },
-                          })
-                        }
-                        className="w-full rounded-xl border border-[#DFB899] bg-[#FBE6D4]/50 px-4 py-2.5 text-sm text-[#241118] focus:border-[#B81D3A] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-[#E7C8AE] flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(false)}
-                  className="px-4 py-2.5 text-xs font-medium text-[#5D3642] hover:text-[#241118] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 text-xs font-semibold text-white bg-[#B81D3A] rounded-xl hover:bg-[#96142D] transition-colors cursor-pointer"
-                >
-                  Save Wedding Details
-                </button>
-              </div>
-            </form>
-          ) : (
-            /* Three-Column Ceremonial Tri-Fold Invitation Card */
-            <div className="rounded-3xl border border-[#DFB899] overflow-hidden bg-[#FFF3E8] shadow-sm">
+          {/* Three-Column Ceremonial Tri-Fold Invitation Card */}
+          <div className="rounded-3xl border border-[#DFB899] overflow-hidden bg-[#FFF3E8] shadow-sm">
               {/* Velvet Plum Crest Header */}
               <div className="bg-[#2E101E] text-white px-7 py-8 sm:px-10 text-center space-y-2.5 border-b border-[#4D1E34]">
                 <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#F3C86A] tabular-nums">
@@ -480,7 +124,7 @@ export function WeddingVenueSection({onOpenDonation}: WeddingVenueSectionProps) 
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Venue</span>
                   </div>
-                  <p className="font-serif text-2xl font-bold text-[#241118]">
+                  <p className="font-serif text-xl sm:text-2xl font-bold text-[#241118] leading-snug">
                     {details.venueName}
                   </p>
                 </div>
@@ -625,7 +269,6 @@ export function WeddingVenueSection({onOpenDonation}: WeddingVenueSectionProps) 
                 </button>
               </div>
             </div>
-          )}
         </ScrollReveal>
       </div>
     </section>

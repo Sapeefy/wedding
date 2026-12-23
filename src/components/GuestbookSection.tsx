@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {AnimatePresence, motion} from 'framer-motion';
-import {BookHeart, Check, ChevronDown, ChevronUp, PenLine, Send} from 'lucide-react';
+import {BookHeart, Check, ChevronDown, ChevronUp, MessageCircle, PenLine, Send} from 'lucide-react';
 import {ScrollReveal} from './ScrollReveal';
 
 export interface GuestbookEntry {
@@ -15,6 +15,20 @@ export interface GuestbookEntry {
 
 const STORAGE_GUESTBOOK_KEY = 'safiyanu_salima_guestbook_v1';
 const MAX_MESSAGE_LENGTH = 240;
+const WHATSAPP_NUMBER = '2347068180099';
+
+function buildWhatsAppUrl(name: string, relation: string, message: string): string {
+  const lines = [
+    'Assalamu Alaikum! Congratulatory Message for Safiyanu & Salima',
+    '',
+    `From: ${name}`,
+  ];
+  if (relation) {
+    lines.push(`Relationship / City: ${relation}`);
+  }
+  lines.push('', 'Message:', message);
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
 
 export function GuestbookSection() {
   const [entries, setEntries] = useState<GuestbookEntry[]>(() => {
@@ -37,6 +51,7 @@ export function GuestbookSection() {
   const [relation, setRelation] = useState('');
   const [message, setMessage] = useState('');
   const [submittedNotice, setSubmittedNotice] = useState(false);
+  const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -59,10 +74,13 @@ export function GuestbookSection() {
       year: 'numeric',
     });
 
+    const cleanRelation = relation.trim();
+    const whatsappUrl = buildWhatsAppUrl(cleanName, cleanRelation, cleanMessage);
+
     const newEntry: GuestbookEntry = {
       id: `gb-${Date.now()}`,
       name: cleanName,
-      relation: relation.trim(),
+      relation: cleanRelation,
       message: cleanMessage,
       createdAt: formattedDate,
       likes: 0,
@@ -70,11 +88,20 @@ export function GuestbookSection() {
     };
 
     setEntries((prev) => [newEntry, ...prev]);
+    setLastWhatsAppUrl(whatsappUrl);
     setName('');
     setRelation('');
     setMessage('');
     setSubmittedNotice(true);
-    window.setTimeout(() => setSubmittedNotice(false), 3000);
+
+    // Trigger anchor navigation directly inside submit gesture (avoids window.open)
+    const link = document.createElement('a');
+    link.href = whatsappUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -150,8 +177,8 @@ export function GuestbookSection() {
                       </div>
                       <p className="text-[14.5px] leading-[1.75] text-[#43232D]">
                         Share a brief prayer, blessing, or warm congratulatory
-                        message for Safiyanu &amp; Salima as we journey toward
-                        2nd January, 2027.
+                        message for Safiyanu &amp; Salima. Submitting opens
+                        WhatsApp so your note sends directly to the couple.
                       </p>
                     </div>
 
@@ -255,11 +282,24 @@ export function GuestbookSection() {
                     </div>
 
                     <div className="pt-4 border-t border-[#E7C8AE] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <p className="text-xs text-[#5D3642]">
-                        {submittedNotice
-                          ? 'Thank you — your blessing has been saved.'
-                          : `Keep your note concise (up to ${MAX_MESSAGE_LENGTH} characters).`}
-                      </p>
+                      <div className="space-y-1.5 text-xs text-[#5D3642]">
+                        <p>
+                          {submittedNotice
+                            ? 'Opening WhatsApp to deliver your message to +2347068180099.'
+                            : `Sends straight to WhatsApp (+2347068180099) · max ${MAX_MESSAGE_LENGTH} characters.`}
+                        </p>
+                        {submittedNotice && lastWhatsAppUrl && (
+                          <a
+                            href={lastWhatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-semibold text-[#96142D] hover:text-[#B81D3A] underline underline-offset-4"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Tap here if WhatsApp didn’t open</span>
+                          </a>
+                        )}
+                      </div>
 
                       <button
                         type="submit"
@@ -270,11 +310,7 @@ export function GuestbookSection() {
                         ) : (
                           <Send className="w-3.5 h-3.5" />
                         )}
-                        <span>
-                          {submittedNotice
-                            ? 'Blessing Saved'
-                            : 'Post Congratulatory Message'}
-                        </span>
+                        <span>Send via WhatsApp</span>
                       </button>
                     </div>
                   </form>

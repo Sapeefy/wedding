@@ -1,7 +1,8 @@
 import {useRef, useState} from 'react';
 import {MotionConfig} from 'framer-motion';
 import {Gift, MessageCircle} from 'lucide-react';
-import {FallingFlowers} from './components/FallingFlowers';
+import {ContentProtection} from './components/ContentProtection';
+import {WelcomeHeartDrop} from './components/WelcomeHeartDrop';
 import {Navbar} from './components/Navbar';
 import {
   RomanticAudioHandle,
@@ -21,16 +22,9 @@ import {MorningMessagesSection} from './components/MorningMessagesSection';
 import {GuestbookSection} from './components/GuestbookSection';
 
 export default function App() {
-  const [flowersActive, setFlowersActive] = useState(false);
-  const [burstKey, setBurstKey] = useState(0);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [isDonationOpen, setIsDonationOpen] = useState(false);
   const audioPlayerRef = useRef<RomanticAudioHandle | null>(null);
-
-  const handleProposalBurst = () => {
-    setFlowersActive(true);
-    setBurstKey((prev) => prev + 1);
-  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -41,7 +35,8 @@ export default function App() {
         onPlayingChange={setIsMusicPlaying}
       />
 
-      <FallingFlowers active={flowersActive} burstKey={burstKey} />
+      <ContentProtection />
+      <WelcomeHeartDrop />
 
       <Navbar
         isMusicPlaying={isMusicPlaying}
@@ -51,11 +46,7 @@ export default function App() {
 
       <main>
         <CountdownTimer />
-        <ProposalSection
-          flowersActive={flowersActive}
-          onCelebrateBurst={handleProposalBurst}
-          onToggleFlowers={() => setFlowersActive((prev) => !prev)}
-        />
+        <ProposalSection />
         <HeroSection />
         <MarriageMeaningSection />
         <LoveLetterSection />
@@ -105,6 +96,12 @@ export default function App() {
               <span>+2347068180099</span>
             </a>
           </div>
+
+          <p className="pt-4 border-t border-[#4D1E34]/70 text-center text-[11px] text-[#EED9DF]/85">
+            © 2026–2027 Safiyanu Abubakar &amp; Salima Saleh Arin. All Rights
+            Reserved. Unauthorized copying, reproduction, or reuse of photos,
+            text, or design is prohibited.
+          </p>
         </div>
       </footer>
 
